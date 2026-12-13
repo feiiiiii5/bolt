@@ -171,6 +171,7 @@ The module includes:
 - **Module manifest** (`Bolt.psd1`) - Metadata and exports
 - **Module script** (`Bolt.psm1`) - Wrapper with upward directory search
 - **Core script** (`bolt.ps1`) - Copy of bolt.ps1
+- **Settings schema** (`bolt.settings.schema.json`) - Used to check `bolt.settings.json`
 
 ### Using the Module
 

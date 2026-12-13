@@ -470,7 +470,7 @@ Create package starters for popular toolchains:
 
 Bolt includes automated CI/CD with GitHub Actions:
 
-- **Platforms**: Ubuntu (Linux) and Windows
+- **Platforms**: Ubuntu (Linux), Windows and macOS (`macos-latest`, arm64)
 - **Pipeline**: Core tests → Package tests → Full build
 - **Status**: [![CI](https://github.com/motowilliams/bolt/actions/workflows/ci.yml/badge.svg)](https://github.com/motowilliams/bolt/actions/workflows/ci.yml)
 

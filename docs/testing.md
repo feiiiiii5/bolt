@@ -37,7 +37,7 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
 
 - **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
   - Mocks GitHub's release lookup and downloads, and uses a real zip with a real checksum
-  - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, an existing `Bolt` directory, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
+  - Covers the latest-release lookup, no prompting, extraction, cleanup, a checksum mismatch, the settings-schema and sample-task prompts, an existing `bolt.ps1` file, missing assets, an unreachable GitHub, and the remote-execution rules (no `exit`, no `param`)
   - Tag: `Core`, `Installer`
 
 - **`tests/NewTaskHint.Tests.ps1`** - `-NewTask` next steps

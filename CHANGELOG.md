@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-13
+
 ### Changed
 - **CI runs on macOS**: the test matrix now includes `macos-latest` (arm64) next to Ubuntu and Windows
   - It is a standard GitHub-hosted runner, free for public repositories
@@ -20,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`bolt -ShowVersion` works in the module**: the module command had no `-ShowVersion` parameter, so `bolt -ShowVersion` failed with "missing mandatory parameters: Task"
   - It prints the version of the module's `bolt.ps1`, which the release build stamps, and it works outside a project
   - The module command also gets `-ValidateTasks`, `-ListVariables`, `-AddVariable` (with `-Name` and `-Value`) and `-RemoveVariable` (with `-VariableName`), which it did not pass on before
-  - A parameter combination that `bolt.ps1` rejects (for example `bolt deploy -Name x`, or `bolt deploy -ShowVersion`) now fails in the module as it does in the script (exit 1 from `pwsh -File` or `-Command`; in a session it throws and the console stays open), and `-ShowVersion` is answered on its own only when no other parameter is given, including an explicit `-TaskDirectory`
+  - Unlike `-ShowVersion`, these still need a `.build` folder in the module
+  - A parameter combination that `bolt.ps1` rejects (for example `bolt deploy -Name x`, or `bolt deploy -ShowVersion`) now fails in the module as it does in the script (exit 1 from `pwsh -File` or `-Command`; in a session it throws and the console stays open), and `-ShowVersion` is answered on its own only when no other Bolt parameter is given, including an explicit `-TaskDirectory`
 - **Named arguments before or after a task name are rejected**: `.\bolt.ps1 deploy -Environment prod` used to run the task with its first parameter set to the text `-Environment` and the rest passed on as extra positional values, with no error for a task without `[CmdletBinding()]`
   - Bolt now stops before it runs any task and exits 1, with a message that points to `bolt.settings.json` and environment variables
   - Plain strings after the task names (`.\bolt.ps1 deploy prod`) still bind by position, as before
@@ -1007,7 +1010,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT License
 - EditorConfig for consistent code formatting
 
-[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/motowilliams/bolt/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/motowilliams/bolt/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/motowilliams/bolt/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/motowilliams/bolt/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/motowilliams/bolt/compare/v0.13.1...v0.14.0

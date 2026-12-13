@@ -58,7 +58,7 @@ Displays environment information for debugging. Bolt requires PowerShell 7.0+.
 
 #### PowerShell Modules Cache
 Caches Pester modules to speed up builds:
-- **Linux**: `~/.local/share/powershell/Modules`
+- **Linux and macOS**: `~/.local/share/powershell/Modules`
 - **Windows**: `~/Documents/PowerShell/Modules`
 - **Cache key**: Based on OS + `ci.yml` hash
 
@@ -88,6 +88,11 @@ Installs Azure CLI (which includes Bicep CLI).
 winget install Microsoft.Bicep --silent
 ```
 Installs Bicep CLI via Windows Package Manager.
+
+**macOS**: the runner image already has the Bicep CLI, so there is no install step.
+
+#### Terraform and Go
+Terraform is installed on all three platforms (on macOS with Homebrew, `hashicorp/tap/terraform`). Go is installed with Homebrew on macOS only, because the Ubuntu and Windows images ship with it. See Platform Support below.
 
 ### 3. Test Execution
 
@@ -278,6 +283,8 @@ Get-ChildItem packages/.build-bicep/tests/iac -Filter "*.json"
 |----------|-------|------------|-------------|-------------|-------|-------|
 | Ubuntu   | ~2m   | ~1s        | ~22s        | ~25s        | ~15s  | ~3m   |
 | Windows  | ~3m   | ~1s        | ~22s        | ~25s        | ~15s  | ~4m   |
+
+macOS timings are not measured here.
 
 **Caching benefits**:
 - First run: Full installation time
