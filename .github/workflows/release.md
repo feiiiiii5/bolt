@@ -4,7 +4,9 @@ This document explains the Release workflow for Bolt, a PowerShell build orchest
 
 ## Overview
 
-The Release pipeline automates the publishing of Bolt PowerShell module to GitHub releases. It packages the module, generates manifests, bundles documentation, and creates release assets with checksums.
+The Release pipeline publishes Bolt to GitHub releases. Bolt is one script (ADR 0009), so the release package holds `bolt.ps1`, its settings schema and the documentation files. The pipeline copies those files, stamps the version into `bolt.ps1`, and creates release assets with checksums.
+
+The workflow has one job, `Build and Publish Release`. It also uploads the `release/` folder as the build artifact `bolt-release-{version}` (kept 30 days) even when a step fails.
 
 ## Triggers
 
@@ -54,20 +56,16 @@ Displays environment information. Bolt requires PowerShell 7.0+.
 
 ### 2. Version Extraction
 
-The workflow extracts two versions from the git tag:
+The workflow extracts the version from the git tag:
 
 ```powershell
 # Tag: v1.0.0-beta
 $fullVersion = "1.0.0-beta"         # For release tag and changelog
-$manifestVersion = "1.0.0"          # For .psd1 file (no suffix)
 ```
-
-**Why two versions?**
-PowerShell module manifests (`New-ModuleManifest`) don't support semantic versioning pre-release suffixes. The workflow strips the suffix for manifest generation while keeping the full version for the release tag.
 
 **Version Variables**:
 - `VERSION` - Full version with pre-release suffix (e.g., `1.0.0-beta`)
-- `MANIFEST_VERSION` - Version without suffix for PowerShell manifest (e.g., `1.0.0`)
+- `MANIFEST_VERSION` - Version without suffix (e.g., `1.0.0`). `Extract-Version.ps1` still writes it, but the workflow no longer uses it. Removing it is part of the follow-up in issue 190.
 
 ### 3. Changelog Validation
 
@@ -91,62 +89,23 @@ Ensures the CHANGELOG.md has an entry for the version being released. This preve
 - Feature description
 ```
 
-### 4. Module Package Building
+### 4. Release Package Building
 
 ```powershell
-pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath $releaseDir
+& .scripts/release/Build-ReleasePackage.ps1 -Version $VERSION
 ```
 
-Uses the existing module installation script to create the module structure:
-- Creates `Bolt.psm1` (module script)
-- Copies `bolt.ps1` (orchestration engine)
-- Generates module wrapper with upward directory search
+Copies these files into `release/Bolt/`:
+- `bolt.ps1` (the orchestration script)
+- `bolt.settings.schema.json` and `bolt.settings.example.json`
+- `Download-Starter.ps1` (downloads a starter package from a release)
+- `README.md`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` and `IMPLEMENTATION.md`
 
-**Output**: `release/Bolt/` directory with module files
+The step fails if any of these files is missing. The package holds no module: there is no `Bolt.psm1`, `Bolt.psd1` or `New-BoltModule.ps1`.
 
-### 5. Module Manifest Generation
+**Note**: Starter packages (e.g., `packages/.build-bicep`) are **excluded** from this package. They get their own archives in step 7.
 
-```powershell
-pwsh -File infra/generate-manifest.ps1 `
-  -ModulePath $modulePath `
-  -ModuleVersion $manifestVersion `
-  -Tags "Build,Orchestration,Tasks,PowerShell,Cross-Platform,DevOps" `
-  -ProjectUri "https://github.com/motowilliams/bolt" `
-  -LicenseUri "https://github.com/motowilliams/bolt/blob/main/LICENSE"
-```
-
-Creates `Bolt.psd1` manifest with:
-- Module version (without pre-release suffix)
-- Exported functions and aliases
-- Project metadata (URI, license, tags)
-- PowerShell Gallery compatibility
-
-**Validation**: `Test-ModuleManifest` ensures the manifest is valid.
-
-### 6. Documentation Bundling
-
-Copies essential documentation files to the module package:
-
-```powershell
-$docFiles = @(
-  "README.md",
-  "LICENSE",
-  "CHANGELOG.md",
-  "CONTRIBUTING.md",
-  "SECURITY.md",
-  "IMPLEMENTATION.md"
-)
-```
-
-Also includes:
-- `bolt.settings.schema.json` - JSON schema for configuration
-- `bolt.settings.example.json` - Example configuration file
-- `Download-Starter.ps1` - downloads a starter package from a release
-- `New-BoltModule.ps1` - the module builder users run (`pwsh New-BoltModule.ps1 -Install`); it is the same file CI and this workflow run
-
-**Note**: Starter packages (e.g., `packages/.build-bicep`) are **excluded** from releases.
-
-### 7. Version Stamping
+### 5. Version Stamping
 
 ```powershell
 & .scripts/release/Set-ScriptVersion.ps1 -Version $VERSION
@@ -156,13 +115,13 @@ Replaces the placeholder line `$script:BoltVersion = '0.0.0-dev'` in the staged 
 
 The version comes from the tag name and is written into script source, so only a plain semantic version (`1.2.3`, `1.2.3-beta.1`) is accepted. The step fails, leaving the file unchanged, on any other version, a missing file, or a file without exactly one placeholder line.
 
-### 8. Release Archive Creation
+### 6. Release Archive Creation
 
 ```powershell
 Compress-Archive -Path $moduleDir -DestinationPath $zipPath -Force
 ```
 
-Creates `Bolt-{version}.zip` with all module files.
+Creates `Bolt-{version}.zip` from the `release/Bolt/` folder.
 
 **Checksum Generation**:
 ```powershell
@@ -172,7 +131,7 @@ $hash = Get-FileHash -Path $zipPath -Algorithm SHA256
 
 Creates `Bolt-{version}.zip.sha256` for verification.
 
-### 9. Starter Package Archive Creation
+### 7. Starter Package Archive Creation
 
 ```powershell
 & .scripts/release/Build-PackageArchives.ps1 `
@@ -199,7 +158,7 @@ Discovers and builds archives for all starter packages following the convention:
 **Current Packages**:
 - `bolt-starter-bicep-{version}.zip` - Bicep IaC tasks (format, lint, build)
 
-### 10. Release Notes Extraction
+### 8. Release Notes Extraction
 
 ```powershell
 $pattern = "(?s)## \[$version\].*?(?=## \[|\z)"
@@ -212,7 +171,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 
 **Fallback**: If extraction fails, links to full CHANGELOG.md.
 
-### 11. GitHub Release Creation
+### 9. GitHub Release Creation
 
 ```yaml
 - uses: softprops/action-gh-release@v2
@@ -229,7 +188,7 @@ Extracts the relevant section from CHANGELOG.md for this version.
 
 Creates the GitHub release with:
 - Release notes from CHANGELOG.md
-- Module zip and checksum files
+- The `Bolt-{version}.zip` file and its checksum
 - Starter package zips and checksums (if any exist)
 - Pre-release flag based on version format
 
@@ -241,13 +200,13 @@ Each release includes:
 
 | Asset | Description |
 |-------|-------------|
-| `Bolt-{version}.zip` | Complete module package with all files |
+| `Bolt-{version}.zip` | Release package: `bolt.ps1`, the settings files and the documentation files |
 | `Bolt-{version}.zip.sha256` | SHA256 checksum for verification |
 | `bolt-starter-{name}-{version}.zip` | Starter package for specific toolchain (e.g., bicep) |
 | `bolt-starter-{name}-{version}.zip.sha256` | SHA256 checksum for starter package |
 
-**Module Package Contents**:
-- Core files: `Bolt.psm1`, `Bolt.psd1`, `bolt.ps1`
+**Release Package Contents**:
+- Core file: `bolt.ps1`
 - Documentation: README, LICENSE, CHANGELOG, CONTRIBUTING, SECURITY, IMPLEMENTATION
 - Config files: `bolt.settings.schema.json`, `bolt.settings.example.json`
 - Utility Scripts: `Download-Starter.ps1`
@@ -256,11 +215,7 @@ Each release includes:
 - Task scripts: `Invoke-*.ps1` files for the specific toolchain
 - Package README (if present)
 
-**Package Sizes**:
-- Core module: ~96 KB compressed
-- Bicep starter: ~3 KB compressed
-
-**Note**: The core module excludes starter packages to minimize package size.
+**Note**: The release package excludes starter packages.
 
 ## Exit Codes
 
@@ -271,43 +226,17 @@ Each release includes:
 
 Test the release build process locally before creating a release:
 
-### 1. Test Module Building
+### 1. Test Package Building
 
 ```powershell
-pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath "./test-release"
+pwsh -File .scripts/release/Build-ReleasePackage.ps1 `
+  -Version "0.1.0" `
+  -OutputDirectory "./test-release"
 ```
 
-Verifies module structure creation works correctly.
+Creates `./test-release/Bolt/` with `bolt.ps1`, the settings files and the documentation files. `tests/ReleasePackage.Tests.ps1` runs the same script into a scratch folder.
 
-### 2. Test Manifest Generation
-
-```powershell
-pwsh -File infra/generate-manifest.ps1 `
-  -ModulePath "./test-release/Bolt/Bolt.psm1" `
-  -ModuleVersion "0.1.0" `
-  -Tags "Build,Orchestration"
-```
-
-Verifies manifest generation with proper version format.
-
-### 3. Verify Manifest
-
-```powershell
-Test-ModuleManifest -Path "./test-release/Bolt/Bolt.psd1"
-```
-
-Ensures the generated manifest is valid PowerShell.
-
-### 4. Test Module Import
-
-```powershell
-Import-Module ./test-release/Bolt -Force
-bolt -ListTasks
-```
-
-Verifies the module loads and functions correctly.
-
-### 5. Test Starter Package Archives
+### 2. Test Starter Package Archives
 
 ```powershell
 pwsh -File .scripts/release/Build-PackageArchives.ps1 `
@@ -327,7 +256,7 @@ $hash = Get-FileHash -Path "./test-release/bolt-starter-bicep-0.1.0.zip" -Algori
 Get-Content "./test-release/bolt-starter-bicep-0.1.0.zip.sha256"
 ```
 
-### 6. Test Version Stamping
+### 3. Test Version Stamping
 
 ```powershell
 Copy-Item bolt.ps1 ./test-release/bolt-stamp-test.ps1
@@ -344,13 +273,11 @@ Typical release workflow runtime:
 | Step | Duration |
 |------|----------|
 | Setup | ~10s |
-| Module Building | ~5s |
-| Manifest Generation | ~5s |
-| Documentation Bundling | ~1s |
+| Release Package Building | not measured |
 | Archive Creation | ~2s |
 | Starter Package Archives | ~5s |
 | Release Publishing | ~10s |
-| **Total** | **~40s** |
+| **Total** | **~40s** (measured before 0.18.0, not re-measured) |
 
 ## Troubleshooting
 
@@ -367,27 +294,6 @@ Typical release workflow runtime:
 ```
 
 Commit and push, then re-tag.
-
-### Manifest Generation Fails
-
-**Error**: `Cannot convert value "1.0.0-beta" to type "System.Version"`
-
-**Cause**: PowerShell manifests don't support semantic versioning suffixes.
-
-**Solution**: The workflow handles this automatically by stripping suffixes. If testing locally, remove the suffix:
-```powershell
-# Use "1.0.0" instead of "1.0.0-beta"
--ModuleVersion "1.0.0"
-```
-
-### Module Import Fails After Release
-
-**Error**: `The specified module 'Bolt.psd1' was not loaded`
-
-**Solution**: 
-1. Verify manifest with `Test-ModuleManifest`
-2. Check module path is in `$env:PSModulePath`
-3. Use full path: `Import-Module ./path/to/Bolt -Force`
 
 ### Duplicate Release
 
@@ -431,9 +337,8 @@ if ($hash.Hash -eq $expected) {
 
 The release workflow:
 - ✅ Validates changelog entries before releasing
-- ✅ Tests manifest validity before packaging
 - ✅ Generates SHA256 checksums for verification
-- ✅ Packages starter toolchains separately from core module
+- ✅ Packages starter toolchains separately from the release package
 - ✅ Uses official GitHub Actions (no third-party code execution)
 
 ## Maintenance
@@ -501,13 +406,12 @@ To include additional files in releases:
 
 ### Changing Package Structure
 
-If module structure changes significantly:
+If the release package changes:
 
-1. Update `New-BoltModule.ps1` (module builder)
-2. Update `infra/generate-manifest.ps1` (manifest generator)
-3. Test changes locally with test release
-4. Update workflow if needed
-5. Update this documentation
+1. Update `.scripts/release/Build-ReleasePackage.ps1`
+2. Update `tests/ReleasePackage.Tests.ps1`
+3. Update the workflow if needed
+4. Update this documentation
 
 ## Creating a Release
 
@@ -561,7 +465,7 @@ git push origin v0.2.0-beta
 1. Check GitHub Actions workflow completes successfully
 2. Verify release appears on [Releases page](https://github.com/motowilliams/bolt/releases)
 3. Download and verify checksum
-4. Test module installation from release
+4. Run `bolt.ps1 -ShowVersion` from the downloaded zip
 
 ## Related Documentation
 

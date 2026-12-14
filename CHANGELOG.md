@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The release zip holds the script, not a module**: `Bolt-<version>.zip` now has `bolt.ps1`, `bolt.settings.schema.json`, `bolt.settings.example.json`, `Download-Starter.ps1` and the documentation files
+  - `install.ps1` does not change: it already looks for `bolt.ps1` and the schema anywhere in the zip
+  - A new `.scripts/release/Build-ReleasePackage.ps1` builds the package, and `release.yml` runs it before it stamps the version and zips the folder
+  - The release job is named "Build and Publish Release", and the build artifact is `bolt-release-<version>`
+
+### Removed
+- **The PowerShell module**: Bolt is one script, `bolt.ps1` (ADR 0009)
+  - `Import-Module Bolt`, the `bolt` command and `Invoke-Bolt` are gone, with `New-BoltModule.ps1`, `Bolt.psm1` and `Bolt.psd1`; run `.\bolt.ps1` from the project root, or define your own alias
+  - `bolt.ps1` ignores `BOLT_PROJECT_ROOT` and always uses the folder that holds it
+  - `bolt.ps1` registers its own tab completion when it runs once in a session
+  - The module release scripts (`Build-ModulePackage.ps1`, `Generate-Manifest.ps1`, `Copy-AdditionalModuleFiles.ps1`) and the module tests are removed
+  - `infra/generate-manifest.ps1` and its Docker wrapper stay for now, as standalone tools
+  - Releases up to 0.17.0 still contain the module
+
 ## [0.17.0] - 2026-12-13
 
 ### Changed

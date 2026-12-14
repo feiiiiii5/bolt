@@ -181,7 +181,6 @@ For each documented security issue:
 
 1. **Analyze New Features**
    - Variable system: Config injection, user-defined variables
-   - Module mode: Environment variables, upward directory search
    - New parameter sets: Input validation coverage
 
 2. **Check for Common Patterns**

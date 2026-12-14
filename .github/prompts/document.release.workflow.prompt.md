@@ -19,8 +19,7 @@ The documentation should include:
 3. **Version Detection** - How version is extracted from git tags
 4. **Changelog Validation** - How changelog entries are validated against tags
 5. **Workflow Steps** - Detailed breakdown of each job and step:
-   - Module package building
-   - Manifest generation
+   - Release package building (Build-ReleasePackage.ps1)
    - Documentation bundling
    - Archive creation and checksums
    - Release notes extraction

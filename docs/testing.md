@@ -26,13 +26,8 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Skipped when no POSIX `sh` is available
   - Tag: `Core`, `InstallScript`
 
-- **`tests/New-BoltModule.Tests.ps1`** - module builder (`New-BoltModule.ps1`) tests
-  - Install and uninstall, plus the layouts it runs from: a release folder (`bolt.ps1` next to it), a subfolder (`bolt.ps1` in the parent) and a clone
-  - Fails if a second copy of the script is tracked, and checks a failed `bolt.ps1` lookup leaves an existing install untouched
-  - Tag: `Core`
-
 - **`tests/Version.Tests.ps1`** - script version tests
-  - `bolt.ps1 -ShowVersion`, and `.scripts/release/Set-ScriptVersion.ps1`: stamps the version, refuses anything that is not a plain semantic version, fails without a placeholder, leaves the file unchanged on failure, and that `release.yml` runs it between the module build and the archive
+  - `bolt.ps1 -ShowVersion`, and `.scripts/release/Set-ScriptVersion.ps1`: stamps the version, refuses anything that is not a plain semantic version, fails without a placeholder, leaves the file unchanged on failure, and that `release.yml` runs it between the package build and the archive
   - Tag: `Core`, `Release`, `Version`
 
 - **`tests/InstallPowerShell.Tests.ps1`** - `install.ps1` tests
@@ -44,10 +39,15 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Runs `bolt.ps1` in child `pwsh` processes: step 4 no longer says tab completion needs another run, and the new task completes right after `-NewTask` in the same process
   - Tag: `Core`
 
-- **`tests/ModuleParameters.Tests.ps1`** - parameters of the generated module command
-  - Builds the module into a scratch folder and runs `bolt` in child `pwsh` processes: `-ShowVersion` (inside and outside a project, the version `Set-ScriptVersion.ps1` stamps into a scratch copy of the module, and combined with other parameters), `-ValidateTasks`, `-ListVariables`, `-AddVariable` and `-RemoveVariable`, plus exit codes
-  - A parity test fails when `bolt.ps1` and the module command differ in a parameter name, type or alias. It does not check behavior, parameter sets, validation or the module completer, so a parity change still needs its own behavior test
-  - Tag: `Core`, `Module`
+- **`tests/ReleasePackage.Tests.ps1`** - the release package (ADR 0009)
+  - Runs `.scripts/release/Build-ReleasePackage.ps1` into a scratch folder: the package holds `bolt.ps1`, the settings schema and example, `Download-Starter.ps1` and the doc files, and holds no `Bolt.psm1`, `Bolt.psd1` or `New-BoltModule.ps1`
+  - The packaged `bolt.ps1` matches the one in the repository, and the stamper turns it into a script that reports the stamped version
+  - `release.yml` builds the package, then stamps the version, then archives, and no longer calls the module scripts
+  - Tag: `Release`
+
+- **`tests/NoModule.Tests.ps1`** - `bolt.ps1` is one script (ADR 0009)
+  - `bolt.ps1` does not mention the module builder or `BOLT_PROJECT_ROOT`, and a leftover `BOLT_PROJECT_ROOT` in the environment does not change which project it runs
+  - Tag: `Core`
 
 - **`tests/TaskArguments.Tests.ps1`** - arguments after the task names
   - Runs `bolt.ps1` in child `pwsh` processes with a probe task: a named argument (`-Environment`, `--force`, before or after the task names, on a core task) stops Bolt before any task or dependency runs, while a plain string or `-1` still reaches the task

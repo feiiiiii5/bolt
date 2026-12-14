@@ -213,7 +213,7 @@ Browse the docs online at **[bolt.motowilliams.com](https://bolt.motowilliams.co
 - **[Usage Guide](docs/usage.md)** - Parameter sets, creating tasks, task execution behaviors, configuration management
 - **[Architecture](docs/architecture.md)** - Internal logic flows, design philosophy, and intentional limitations
 - **[Testing](docs/testing.md)** - Running tests, test coverage, CI/CD integration
-- **[Ecosystem](docs/ecosystem.md)** - Package starters, module installation, manifest generation
+- **[Ecosystem](docs/ecosystem.md)** - Package starters and manifest generation
 - **[Security](docs/security.md)** - Security features, event logging, vulnerability reporting
 
 ### Additional Resources
@@ -288,21 +288,6 @@ steps:
     run: pwsh -File bolt.ps1 build
 ```
 
-**With module installed in CI:**
-```yaml
-steps:
-  - uses: actions/checkout@v4
-  - name: Install PowerShell
-    run: |
-      # Ubuntu/Debian
-      sudo apt-get update
-      sudo apt-get install -y powershell
-  - name: Install Bolt Module
-    run: pwsh New-BoltModule.ps1 -Install
-  - name: Build
-    run: bolt build
-```
-
 See [docs/testing.md](docs/testing.md) for complete CI/CD integration examples.
 
 ## 🛠️ Creating Tasks
@@ -347,54 +332,6 @@ See [docs/usage.md](docs/usage.md) for detailed task creation guide.
 - Bolt respects your specific tool versions and configurations
 - Package starters include examples for popular toolchains (see Package Starters section)
 
-## 🌍 Global Installation (Optional)
-
-For long-term users who want to run `bolt` from anywhere without typing `.\bolt.ps1`:
-
-### Install as PowerShell Module
-
-```powershell
-# After downloading and extracting, install as module
-cd path/to/bolt
-pwsh New-BoltModule.ps1 -Install
-
-# Restart your shell or force import
-pwsh -Command "Import-Module Bolt -Force"
-
-# Now use 'bolt' command from anywhere
-cd ~/projects/myproject
-bolt build
-```
-
-Or clone from source (for development):
-```powershell
-git clone https://github.com/motowilliams/bolt.git
-cd bolt
-pwsh New-BoltModule.ps1 -Install
-```
-
-### Module Mode Benefits
-
-- 🌍 Run `bolt` from any directory
-- 🔍 Automatic upward search for `.build/` folders (like git)
-- ⚡ Works from subdirectories within your projects
-- 🔄 Easy updates: re-run `pwsh New-BoltModule.ps1 -Install`
-
-### Module Mode Commands
-
-```powershell
-# Module mode works from any subdirectory
-cd src/components/
-bolt build                    # Automatically finds .build/ upward
-
-# All the same commands, shorter syntax
-bolt -ListTasks
-bolt -ShowVersion             # works outside a project too
-bolt -NewTask deploy
-bolt build -Outline
-bolt format lint build -Only
-```
-
 ## 🎨 Output Formatting
 
 All tasks use consistent color coding:
@@ -406,17 +343,6 @@ All tasks use consistent color coding:
 - **Red**: Errors (✗)
 
 ## 🐛 Troubleshooting
-
-### Module: Tab completion not working
-
-**Solution**: Restart your shell after installing the module or manually import:
-```bash
-$ pwsh -Command "Import-Module Bolt -Force"
-```
-
-### Module: Can't find .build directory
-
-**Solution**: Ensure you're within a project that has a `.build/` folder somewhere in the directory tree. Module searches upward from current directory.
 
 ### Task not found
 
@@ -498,7 +424,7 @@ Automated releases via GitHub Actions when tags are pushed.
 **Install from releases:**
 1. Download from [GitHub Releases](https://github.com/motowilliams/bolt/releases)
 2. Verify checksum (SHA256 file provided)
-3. Extract and install as module: `pwsh New-BoltModule.ps1 -Install`
+3. Extract the zip and copy `bolt.ps1` to your project root
 
 **Release types:**
 - **Production**: `v1.0.0`, `v2.1.0` (stable, recommended)

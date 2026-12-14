@@ -21,6 +21,7 @@ Records are numbered in the order their decisions landed on `main`. The date on 
 | [0006](0006-no-task-arguments-via-cli.md) | No task argument passing via the CLI | Non-goal | Accepted | 2026-01-12 | #90, #93 |
 | [0007](0007-discover-tasks-by-filename.md) | Discover tasks by `Invoke-*.ps1` filename | Decision | Accepted | 2026-01-27 | #108 |
 | [0008](0008-one-scripted-installer.md) | One URL, one scripted installer | Decision | Accepted | 2026-12-07 | #143, #153 |
+| [0009](0009-bolt-is-one-script.md) | Bolt is one script, not a module | Decision | Accepted | 2026-12-13 | #175, #184, #186, #187, #188 |
 
 **Type** shows what kind of record it is: a *Principle* is a guiding rule, a *Decision* is a choice between real alternatives, and a *Non-goal* is something Bolt deliberately will not do. Scan the Type column for Non-goal to see everything that is out of scope.
 

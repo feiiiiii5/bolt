@@ -261,16 +261,24 @@ jobs:
         run: |
           Write-Host "Testing manifest generation scripts..." -ForegroundColor Cyan
 
-          # Test local manifest generation (requires Bolt module)
+          # Test manifest generation on a small sample module
           Write-Host "Creating test module for manifest generation..." -ForegroundColor Gray
-          pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath ".\test-module"
+          New-Item -Path "test-module/Sample" -ItemType Directory -Force | Out-Null
+          Set-Content -Path "test-module/Sample/Sample.psm1" -Value @'
+          function Get-SampleThing {
+              [CmdletBinding()]
+              param()
+              'sample'
+          }
+          Export-ModuleMember -Function Get-SampleThing
+          '@
 
           # Test manifest generation
           Write-Host "Testing generate-manifest.ps1..." -ForegroundColor Gray
-          pwsh -File infra/generate-manifest.ps1 -ModulePath "test-module/Bolt/Bolt.psm1" -ModuleVersion "0.0.1" -Tags "Test,CI"
+          pwsh -File infra/generate-manifest.ps1 -ModulePath "test-module/Sample/Sample.psm1" -ModuleVersion "0.0.1" -Tags "Test,CI"
 
           # Verify manifest was created
-          $manifestPath = "test-module/Bolt/Bolt.psd1"
+          $manifestPath = "test-module/Sample/Sample.psd1"
           if (-not (Test-Path -Path $manifestPath)) {
             Write-Error "Manifest file not created at $manifestPath"
             exit 1

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    name: Build and Publish Module
+    name: Build and Publish Release
     runs-on: ubuntu-latest
 
     steps:
@@ -41,23 +41,11 @@ jobs:
           & .scripts/release/Validate-Changelog.ps1 `
             -Version "${{ steps.version.outputs.VERSION }}"
 
-      - name: Build module package
+      - name: Build release package
         shell: pwsh
         run: |
-          & .scripts/release/Build-ModulePackage.ps1 `
+          & .scripts/release/Build-ReleasePackage.ps1 `
             -Version "${{ steps.version.outputs.VERSION }}"
-
-      - name: Generate module manifest
-        shell: pwsh
-        run: |
-          & .scripts/release/Generate-Manifest.ps1 `
-            -Version "${{ steps.version.outputs.VERSION }}" `
-            -ManifestVersion "${{ steps.version.outputs.MANIFEST_VERSION }}"
-
-      - name: Copy documentation files
-        shell: pwsh
-        run: |
-          & .scripts/release/Copy-AdditionalModuleFiles.ps1
 
       - name: Stamp version into bolt.ps1
         shell: pwsh
@@ -103,6 +91,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bolt-module-${{ steps.version.outputs.VERSION }}
+          name: bolt-release-${{ steps.version.outputs.VERSION }}
           path: release/
           retention-days: 30

@@ -163,15 +163,13 @@ Get-ChildItem -Path packages/.build-bicep/tests/iac -Filter "*.json" -Recurse
 
 ### 6. Manifest Generation Tests
 
-#### Test Module Creation
-```powershell
-pwsh -File New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath ".\test-module"
-```
-Creates a test module for manifest generation validation.
+#### Sample Module Creation
+The step writes a small sample module (`test-module/Sample/Sample.psm1`, one function) with `Set-Content`.
+It gives the manifest generator something to read.
 
 #### Test Manifest Generation
 ```powershell
-pwsh -File infra/generate-manifest.ps1 -ModulePath "test-module/Bolt/Bolt.psm1" -ModuleVersion "0.0.1"
+pwsh -File infra/generate-manifest.ps1 -ModulePath "test-module/Sample/Sample.psm1" -ModuleVersion "0.0.1"
 ```
 Tests the PowerShell manifest generator script.
 
@@ -209,7 +207,7 @@ Tests use tags for targeted execution:
 | `tests/security/*.Tests.ps1` | Security validation | None |
 | `tests/InstallPowerShell.Tests.ps1` | `install.ps1` installer (GitHub mocked) | None |
 | `tests/NewTaskHint.Tests.ps1` | `-NewTask` next steps and tab completion (child `pwsh`) | None |
-| `tests/ModuleParameters.Tests.ps1` | Parameters of the generated module command, built in a scratch folder (child `pwsh`) | None |
+| `tests/NoModule.Tests.ps1` | `bolt.ps1` ignores `BOLT_PROJECT_ROOT` and does not mention a module (ADR 0009; child `pwsh`) | None |
 | `tests/TaskArguments.Tests.ps1` | Named arguments after task names are rejected (child `pwsh`) | None |
 | `tests/InstallScript.Tests.ps1` | `install.sh` (fake `pwsh` on PATH) | POSIX `sh` (skipped when absent) |
 | `tests/Namespaces.Tests.ps1` | Multi-namespace task discovery and shared module auto-import | None |
@@ -218,7 +216,7 @@ Tests use tags for targeted execution:
 | `tests/ReleasePackages.Tests.ps1` | Release package scripts (`Build-PackageArchives.ps1`, `Create-Release.ps1`) | Some tests carry the `Bicep-Tasks` tag |
 | `tests/Performance.Tests.ps1` | Performance baselines (`Perf` tag); runs in the full suite | Bicep CLI for the build-pipeline test (skipped without it) |
 | `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |
-| `tests/New-BoltModule.Tests.ps1` | Module builder: install layouts, uninstall | None |
+| `tests/ReleasePackage.Tests.ps1` | `Build-ReleasePackage.ps1` output and the `release.yml` step order | None |
 | `packages/.build-bicep/tests/Tasks.Tests.ps1` | Bicep task validation | Bicep CLI |
 | `packages/.build-bicep/tests/Integration.Tests.ps1` | End-to-end integration | Bicep CLI |
 | `tests/fixtures/*.ps1` | Mock tasks for testing | None |

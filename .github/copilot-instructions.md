@@ -72,10 +72,9 @@ The project is a **working example** that includes:
 - ✅ Pester test suite
 - ✅ Example Azure infrastructure (App Service + SQL) for testing Bicep starter
 - ✅ Multi-task execution with dependency resolution
-- ✅ Tab completion and help system (script and module mode)
+- ✅ Tab completion and help system
 - ✅ Parameterized task directory (`-TaskDirectory`)
 - ✅ Task outline visualization (`-Outline`)
-- ✅ Module installation via `New-BoltModule.ps1` with upward directory search
 - ✅ Test tags for fast/slow test separation
 - ✅ Cross-platform support (Windows, Linux, macOS)
 - ✅ Security validation suite (path traversal, command injection protection)
@@ -155,8 +154,6 @@ Bolt uses PowerShell parameter sets for clean, validated interfaces. There are n
 8. **ValidateTasks** - checks task files with `-ValidateTasks`
 9. **ShowVersion** - prints the version with `-ShowVersion`
 
-**Module installation** uses separate script `New-BoltModule.ps1` with its own parameter sets (Install, Uninstall).
-
 ## Core Architecture
 
 ### Task System Design
@@ -215,20 +212,6 @@ Tasks are discovered via **comment-based metadata** in `.build/*.ps1` files (or 
 # Individual steps
 .\bolt.ps1 format            # Format all .bicep files
 .\bolt.ps1 lint              # Validate all .bicep files
-
-# ===== Module Mode =====
-# Install as module first (one-time setup)
-.\New-BoltModule.ps1 -Install
-
-# Then use globally with 'bolt' command
-bolt build                   # Runs from any subdirectory
-bolt -ListTasks              # Lists all tasks
-bolt build -Outline          # Preview execution plan
-bolt format lint build -Only # Multiple tasks without dependencies
-
-# Module finds .build/ directory by searching upward
-cd tests/iac
-bolt build                   # Works from subdirectories (searches up)
 ```
 
 **Important**: 
@@ -279,7 +262,6 @@ Key cross-platform patterns:
 - **Use `-Force` with `Get-ChildItem`** - ensures consistent behavior with hidden files/directories (e.g., `.build`)
 - **Avoid platform-specific commands** - stick to PowerShell Core cmdlets that work everywhere
 - **Test on multiple platforms** - especially when modifying task discovery or file operations
-- **Use platform-specific paths for module installation** - Windows uses `MyDocuments`, Linux/macOS use `LocalApplicationData`
 
 Example cross-platform path handling:
 ```powershell
@@ -289,22 +271,6 @@ $bicepFiles = Get-ChildItem -Path $iacPath -Filter "*.bicep" -Recurse -File -For
 
 # ❌ BAD - Windows-only
 $bicepFiles = Get-ChildItem -Path "tests\iac" -Filter "*.bicep" -Recurse
-```
-
-Module installation paths (cross-platform):
-```powershell
-# ✅ GOOD - Cross-platform module path detection
-if ($IsWindows -or $PSVersionTable.PSVersion.Major -lt 6 -or (-not $IsLinux -and -not $IsMacOS)) {
-    # Windows: ~/Documents/PowerShell/Modules/
-    $modulePath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) "PowerShell" "Modules" $moduleName
-}
-else {
-    # Linux/macOS: ~/.local/share/powershell/Modules/
-    $modulePath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "powershell" "Modules" $moduleName
-}
-
-# ❌ BAD - Windows-only
-$modulePath = Join-Path $HOME "Documents" "PowerShell" "Modules" $moduleName
 ```
 
 ### PowerShell Coding Style
@@ -748,9 +714,9 @@ This project includes a release workflow at `.github/workflows/release.yml`:
   - Production releases: `v1.0.0`, `v2.1.3`, etc.
   - Pre-releases: `v1.0.0-beta`, `v2.0.0-rc1`, etc.
 - **Platform**: Ubuntu (Linux) only for consistent release builds
-- **Pipeline**: Version extraction → Changelog validation → Module building → Manifest generation → Documentation bundling → Version stamping → Archive creation → GitHub release
+- **Pipeline**: Version extraction → Changelog validation → Release package building → Version stamping → Archive creation → Starter package archives → Release notes → GitHub release
 - **Permissions**: `contents: write` (required for creating GitHub releases)
-- **Release Assets**: Module zip and SHA256 checksum
+- **Release Assets**: `Bolt-{version}.zip` (holds `bolt.ps1`, the settings files and the docs), starter package zips, and SHA256 checksums
 
 See `.github/workflows/release.yml` and `.github/workflows/release.md` for complete workflow configuration and documentation.
 
@@ -1047,14 +1013,7 @@ Invoke-Pester -Output Detailed     # With detailed output
 Get-ChildItem .build               # See all project tasks
 Select-String "# TASK:" .build/*.ps1  # See task names
 
-# Module installation
-.\New-BoltModule.ps1 -Install               # Install as PowerShell module for current user
-.\New-BoltModule.ps1 -Install -ModuleOutputPath "C:\Custom" # Install to custom path
-.\New-BoltModule.ps1 -Install -NoImport     # Install without importing (build/release)
-bolt build                                  # Use globally after installation
-bolt -ListTasks                             # Works from any subdirectory (upward search)
-
-# Manifest generation
+# Manifest generation (standalone tools for any module)
 .\infra\generate-manifest.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
 .\infra\generate-manifest-docker.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
 
@@ -1074,7 +1033,7 @@ Ctrl+Shift+P > Tasks: Run Test Task # Select test task
 
 ### Source Code
 - `bolt.ps1` - Main orchestrator (task discovery, dependency resolution, execution)
-- `infra/generate-manifest.ps1` - PowerShell module manifest generator (analyzes modules, creates .psd1 files)
+- `infra/generate-manifest.ps1` - standalone PowerShell module manifest generator (analyzes a module, creates a .psd1 file)
 - `infra/generate-manifest-docker.ps1` - Docker wrapper for containerized manifest generation
 - `.build/Invoke-*.ps1` - User-customizable task templates (placeholders)
 - `packages/.build-bicep/Invoke-*.ps1` - Bicep task implementations (format, lint, build)

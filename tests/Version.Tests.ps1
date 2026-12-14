@@ -134,14 +134,14 @@ Describe "Set-ScriptVersion.ps1" -Tag "Release", "Version" {
 }
 
 Describe "release workflow" -Tag "Release", "Version" {
-    It "stamps the version after building the module and before archiving it" {
+    It "stamps the version after building the package and before archiving it" {
         $yaml = Get-Content -Path $script:Workflow -Raw
 
-        $build = $yaml.IndexOf('Build-ModulePackage.ps1')
+        $build = $yaml.IndexOf('Build-ReleasePackage.ps1')
         $stamp = $yaml.IndexOf('Set-ScriptVersion.ps1')
         $archive = $yaml.IndexOf('Create-Archive.ps1')
 
-        $stamp | Should -BeGreaterThan -1
+        $build | Should -BeGreaterThan -1
         $stamp | Should -BeGreaterThan $build
         $stamp | Should -BeLessThan $archive
     }

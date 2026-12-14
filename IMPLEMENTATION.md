@@ -7,16 +7,13 @@
 ### 1. Core Build System (`bolt.ps1`)
 - **Task Discovery**: Automatically finds tasks in `.build/` directory (or custom directory via `-TaskDirectory`)
 - **Dependency Resolution**: Executes dependencies before main tasks
-- **Tab Completion**: Task names auto-complete in PowerShell (respects `-TaskDirectory`, works in script and module mode)
+- **Tab Completion**: Task names auto-complete in PowerShell (respects `-TaskDirectory`; `bolt.ps1` registers the completer when it runs once in a session)
 - **Metadata Support**: Tasks defined via comment-based metadata
 - **Circular Dependency Prevention**: Tracks executed tasks
 - **Exit Code Handling**: Properly propagates errors
 - **Parameterized Task Directory**: Use `-TaskDirectory` to specify custom task locations
 - **Task Outline**: Preview dependency trees with `-Outline` flag (no execution)
-- **Module Installation**: Install as PowerShell module via `New-BoltModule.ps1` for global `bolt` command
-  - `-ModuleOutputPath`: Custom installation path for build/release scenarios
-  - `-NoImport`: Skip automatic importing for CI/CD pipelines
-- **Upward Directory Search**: Module mode finds `.build/` by searching parent directories (like git)
+- **One Script**: Bolt is the single file `bolt.ps1`, run from the project root (ADR 0009). There is no PowerShell module
 - **Parameter Sets**: PowerShell parameter sets provide validated operation modes (Help, TaskExecution, ListTasks, CreateTask, ListVariables, AddVariable, RemoveVariable)
 - **Configuration Variables**: Project-level variables via `bolt.settings.json` auto-injected as `$BoltConfig` into all tasks
 - **Variable Management**: CLI commands to list, add, and remove variables:
@@ -24,7 +21,7 @@
   - `-AddVariable <Name> <Value>`: Add or update a configuration variable
   - `-RemoveVariable <Name>`: Remove a configuration variable
 - **Config Caching**: Configuration cached per-invocation and invalidated on add/remove for fast multi-task execution
-- **Upward Config Search**: `bolt.settings.json` discovered via upward directory search (same as `.build/`)
+- **Upward Config Search**: `bolt.settings.json` is found by searching upward from the task directory to the project root
 
 
 ### 2. Golang Starter Package Tasks
@@ -295,15 +292,15 @@ The system properly detects and reports errors:
 
 ### 7. Module Manifest Generation
 
-Dedicated tooling for creating PowerShell module manifests from existing modules:
+Two standalone tools in `infra/` create PowerShell module manifests for any PowerShell module. They are not part of Bolt itself, and the release package does not use them:
 
-#### **Generate Manifest Script** (`generate-manifest.ps1`)
+#### **Generate Manifest Script** (`infra/generate-manifest.ps1`)
 - Analyzes existing PowerShell modules (`.psm1` files or directories)
 - Automatically discovers exported functions, cmdlets, and aliases
 - Generates properly formatted `.psd1` manifest files
 - Includes Git repository integration for automatic URI inference
 - Cross-platform support (Windows, Linux, macOS)
-- Robust validation with fallback error handling
+- Validation with fallback error handling
 
 **Features:**
 - **Input Flexibility**: Accepts both `.psm1` files and module directories
@@ -312,7 +309,7 @@ Dedicated tooling for creating PowerShell module manifests from existing modules
 - **Validation**: Tests generated manifests using `Test-ModuleManifest`
 - **Metadata Creation**: Generates GUID, copyright, description, and tags
 
-#### **Docker Wrapper** (`generate-manifest-docker.ps1`)
+#### **Docker Wrapper** (`infra/generate-manifest-docker.ps1`)
 - Containerized manifest generation using `mcr.microsoft.com/powershell:latest`
 - Isolated execution prevents host system pollution
 - Perfect for CI/CD pipelines and automated builds
@@ -322,18 +319,17 @@ Dedicated tooling for creating PowerShell module manifests from existing modules
 **Usage Examples:**
 ```powershell
 # Local manifest generation
-.\generate-manifest.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
+.\infra\generate-manifest.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
 
 # Docker-based generation
-.\generate-manifest-docker.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
+.\infra\generate-manifest-docker.ps1 -ModulePath "MyModule.psm1" -ModuleVersion "1.0.0" -Tags "Build,DevOps"
 
 # With additional metadata
-.\generate-manifest.ps1 -ModulePath "Bolt/Bolt.psm1" -ModuleVersion "3.0.0" -Tags "Build,Task" -ProjectUri "https://github.com/owner/repo"
+.\infra\generate-manifest.ps1 -ModulePath "MyModule/MyModule.psm1" -ModuleVersion "3.0.0" -Tags "Build,Task" -ProjectUri "https://github.com/owner/repo"
 ```
 
 **Architecture:**
-- **Separation of Concerns**: Manifest generation is separate from core module installation
-- **Build Integration**: Works with `New-BoltModule.ps1 -Install -NoImport -ModuleOutputPath` options
+- **Separation of Concerns**: Manifest generation is separate from Bolt, which ships as one script
 - **CI/CD Ready**: Docker wrapper provides consistent containerized execution
 - **Validation**: Multiple validation layers ensure manifest correctness
 
@@ -530,21 +526,6 @@ This makes the tasks portable and reusable across different projects by simply c
 
 # Full build (format → lint → compile)
 .\bolt.ps1 build
-
-# Install Bolt as a PowerShell module (enables 'bolt' command globally)
-.\New-BoltModule.ps1 -Install
-
-# Install to custom location (for build/release)
-.\New-BoltModule.ps1 -Install -ModuleOutputPath "C:\Custom\Path" -NoImport
-
-# Use global 'bolt' command (after module installation)
-bolt build
-bolt -ListTasks
-bolt -ListVariables
-bolt format lint build -Only
-
-# Uninstall Bolt module from all locations
-.\New-BoltModule.ps1 -Uninstall
 
 # Run test suite directly with Pester
 Invoke-Pester
@@ -906,105 +887,6 @@ When you run `.\bolt.ps1 build`, it automatically:
 3. Compiles main Bicep files to JSON
 
 If any step fails, the build stops and returns an error code.
-
-## Module Management
-
-### Installation
-
-Bolt can be installed as a PowerShell module for global command-line usage:
-
-**Basic Installation:**
-```powershell
-# Install to default user module location
-.\New-BoltModule.ps1 -Install
-
-# Output:
-# Installing Bolt as a PowerShell module...
-# Using default module path: C:\Users\username\Documents\PowerShell\Modules\Bolt
-# ✓ Bolt module installed successfully!
-# You can now use 'bolt' command from any directory.
-```
-
-**Advanced Installation Options:**
-```powershell
-# Install to custom location
-.\New-BoltModule.ps1 -Install -ModuleOutputPath "C:\Custom\Modules\Path"
-
-# Install without auto-importing (for CI/CD pipelines)
-.\New-BoltModule.ps1 -Install -NoImport
-
-# Both options combined
-.\New-BoltModule.ps1 -Install -ModuleOutputPath ".\dist" -NoImport
-```
-
-**After Installation:**
-```powershell
-# Use global 'bolt' command from any directory
-bolt build
-bolt -ListTasks
-bolt format lint build -Only
-
-# The module automatically searches upward for .build/ directories
-# Just like 'git' searches for '.git/' when using git commands
-```
-
-**Cross-Platform Support:**
-- Windows: `~\Documents\PowerShell\Modules\Bolt\`
-- Linux/macOS: `~/.local/share/powershell/Modules/Bolt/`
-
-### Uninstallation
-
-Remove Bolt from all module installation locations:
-
-**From Script Mode:**
-```powershell
-# Uninstall from all known locations
-.\New-BoltModule.ps1 -Uninstall
-
-# Output:
-# Bolt Module Uninstallation
-#
-# Found 1 Bolt installation(s):
-#
-#   - C:\Users\username\Documents\PowerShell\Modules\Bolt
-#
-# Uninstall Bolt from all locations? (y/n): y
-#
-# Uninstalling Bolt...
-# Removing: C:\Users\username\Documents\PowerShell\Modules\Bolt
-#   ✓ Successfully removed
-#
-# ✓ Bolt module uninstalled successfully!
-```
-
-**Skip Confirmation:**
-```powershell
-# Use -Force to skip confirmation prompt
-.\New-BoltModule.ps1 -Uninstall -Force
-```
-
-**Uninstallation Features:**
-- ✅ **Auto-Detection**: Finds all Bolt installations on current platform
-- ✅ **Confirmation**: Prompts before removing (safe by default)
-- ✅ **Clean Removal**: Removes module from memory and disk
-- ✅ **Recovery Instructions**: If automatic removal fails, creates a recovery file with manual cleanup steps
-- ✅ **Exit Codes**: Returns 0 on success, 1 on failure for CI/CD integration
-
-**Behavior:**
-- Detects all installations (default path + custom paths)
-- Removes module from current PowerShell session
-- Deletes module directory recursively
-- Creates recovery file at `$env:TEMP\Bolt-Uninstall-Manual.txt` if manual cleanup needed
-- Works across Windows, Linux, and macOS
-
-**After Uninstallation:**
-```powershell
-# The 'bolt' command will no longer be available
-bolt build
-# PowerShell: The term 'bolt' is not recognized...
-
-# You may need to restart PowerShell for changes to take effect
-```
 
 ## Testing
 

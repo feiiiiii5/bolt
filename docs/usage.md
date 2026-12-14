@@ -65,23 +65,7 @@ Bolt uses PowerShell parameter sets to provide a clean, validated interface with
 9. **ShowVersion** - For checking which Bolt is installed:
    ```powershell
    .\bolt.ps1 -ShowVersion                     # prints "Bolt <version>"; a checkout prints "Bolt 0.0.0-dev"
-   bolt -ShowVersion                           # the same, from the installed module; works outside a project
    ```
-
-   The module command also takes `-ValidateTasks`, `-ListVariables`, `-AddVariable -Name <name> -Value <value>` and `-RemoveVariable -VariableName <name>`, and passes them to its copy of `bolt.ps1`.
-
-**For module installation and uninstallation, use the separate `New-BoltModule.ps1` script:**
-
-```powershell
-# Install as PowerShell module
-.\New-BoltModule.ps1 -Install
-.\New-BoltModule.ps1 -Install -NoImport      # Install without auto-importing
-.\New-BoltModule.ps1 -Install -ModuleOutputPath "C:\Custom\Path"  # Custom path
-
-# Remove all installations
-.\New-BoltModule.ps1 -Uninstall
-.\New-BoltModule.ps1 -Uninstall -Force       # Skip confirmation
-```
 
 ### Benefits
 
@@ -354,7 +338,7 @@ exit 0
 | `-ListVariables` | Prints a warning naming each problem, then lists the variables as usual |
 | `-AddVariable` / `-RemoveVariable` | Refuses to write, leaves the file unchanged, and exits with code 1 |
 
-Because `-AddVariable` and `-RemoveVariable` check the file they would write, they also refuse while some other key is already invalid. Fix the named key first, or remove it with `-RemoveVariable`. Running a task does not validate the settings file. `New-BoltModule.ps1 -Install` puts the schema next to `bolt.ps1`. `install.ps1` asks first (Enter means yes, `n` skips it) and keeps a schema file that is already there. If `bolt.settings.schema.json` is not next to `bolt.ps1`, the schema check is skipped, and a settings file with broken JSON syntax is still reported.
+Because `-AddVariable` and `-RemoveVariable` check the file they would write, they also refuse while some other key is already invalid. Fix the named key first, or remove it with `-RemoveVariable`. Running a task does not validate the settings file. `install.ps1` puts the schema next to `bolt.ps1`. It asks first (Enter means yes, `n` skips it) and keeps a schema file that is already there. If `bolt.settings.schema.json` is not next to `bolt.ps1`, the schema check is skipped, and a settings file with broken JSON syntax is still reported.
 
 To get the same checks in your editor, keep the `"$schema": "./bolt.settings.schema.json"` line from `bolt.settings.example.json` in your settings file.
 

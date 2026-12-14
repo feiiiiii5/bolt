@@ -19,7 +19,7 @@ BeforeAll {
     New-Item -ItemType Directory -Path (Join-Path -Path $stage -ChildPath 'Bolt') -Force | Out-Null
     Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.ps1') -Destination (Join-Path -Path $stage -ChildPath 'Bolt')
     Copy-Item -Path (Join-Path -Path $script:ProjectRoot -ChildPath 'bolt.settings.schema.json') -Destination (Join-Path -Path $stage -ChildPath 'Bolt')
-    Set-Content -Path (Join-Path -Path $stage -ChildPath 'Bolt' | Join-Path -ChildPath 'New-BoltModule.ps1') -Value '# fake module builder'
+    Set-Content -Path (Join-Path -Path $stage -ChildPath 'Bolt' | Join-Path -ChildPath 'README.md') -Value '# fake readme'
     $script:ZipPath = Join-Path -Path $script:TempRoot -ChildPath 'Bolt-v9.9.9.zip'
     Compress-Archive -Path (Join-Path -Path $stage -ChildPath 'Bolt') -DestinationPath $script:ZipPath
     $hash = (Get-FileHash -Path $script:ZipPath -Algorithm SHA256).Hash
@@ -99,7 +99,7 @@ Describe "install.ps1" -Tag "Core", "Installer" {
             Join-Path -Path $script:WorkDir -ChildPath 'bolt.ps1' | Should -Exist
             Join-Path -Path $script:WorkDir -ChildPath 'bolt.settings.schema.json' | Should -Exist
             Join-Path -Path $script:WorkDir -ChildPath 'Bolt' | Should -Not -Exist
-            Join-Path -Path $script:WorkDir -ChildPath 'New-BoltModule.ps1' | Should -Not -Exist
+            Join-Path -Path $script:WorkDir -ChildPath 'README.md' | Should -Not -Exist
         }
 
         It "removes its temporary files" {

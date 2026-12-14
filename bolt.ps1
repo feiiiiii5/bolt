@@ -61,10 +61,6 @@ using namespace System.Management.Automation
 .EXAMPLE
     .\bolt.ps1 format,lint,build -ErrorAction Continue
     Runs all tasks even if one fails (useful for seeing all errors at once).
-.NOTES
-    For module installation, use the New-BoltModule.ps1 script:
-    - Install: .\New-BoltModule.ps1 -Install
-    - Uninstall: .\New-BoltModule.ps1 -Uninstall
 #>
 [CmdletBinding(DefaultParameterSetName = 'Help')]
 param(
@@ -653,7 +649,6 @@ function Find-BoltConfigFile {
     .DESCRIPTION
         Searches for bolt.settings.json starting from the configured .build directory,
         searching upward until the first config file is found or reaching the project root.
-        Respects module mode ($env:BOLT_PROJECT_ROOT) and script mode ($PSScriptRoot).
     .PARAMETER ScriptRoot
         The effective script root (project root) to start searching from
     .PARAMETER TaskDirectory
@@ -2355,26 +2350,14 @@ switch ($PSCmdlet.ParameterSetName) {
         Write-Host "  .\bolt.ps1 -ListTasks  (or -Help)" -ForegroundColor Gray
         Write-Host "  .\bolt.ps1 -NewTask <name>" -ForegroundColor Gray
         Write-Host ""
-        Write-Host "For module installation, use New-BoltModule.ps1:" -ForegroundColor Yellow
-        Write-Host "  .\New-BoltModule.ps1 -Install" -ForegroundColor Gray
-        Write-Host "  .\New-BoltModule.ps1 -Uninstall" -ForegroundColor Gray
-        Write-Host ""
 
         # Show available tasks
         $ListTasks = $true
     }
 }
 
-# Determine the effective script root
-# When running as a module, use BOLT_PROJECT_ROOT environment variable
-# When running as a script, use $PSScriptRoot
-$script:EffectiveScriptRoot = if ($env:BOLT_PROJECT_ROOT) {
-    Write-Verbose "Running in module mode, using project root: $env:BOLT_PROJECT_ROOT"
-    $env:BOLT_PROJECT_ROOT
-} else {
-    Write-Verbose "Running in script mode, using PSScriptRoot: $PSScriptRoot"
-    $PSScriptRoot
-}
+# The project root is the folder that holds bolt.ps1 (Bolt is one script, ADR 0009)
+$script:EffectiveScriptRoot = $PSScriptRoot
 
 # Discover all available tasks
 $availableTasks = Get-AllTasks -TaskDirectory $TaskDirectory -ScriptRoot $EffectiveScriptRoot
