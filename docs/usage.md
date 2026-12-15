@@ -55,6 +55,7 @@ Bolt uses PowerShell parameter sets to provide a clean, validated interface with
    ```powershell
    .\bolt.ps1 -RemoveVariable -VariableName "Environment"
    ```
+   If the variable does not exist, Bolt reports that it was not found, leaves settings unchanged, and exits with code 1.
 
 8. **ValidateTasks** - For validating task file metadata and structure:
    ```powershell

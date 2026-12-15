@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Configuration commands report success only after a change is saved**
+  - Removing a missing variable exits with code 1 and leaves settings unchanged.
+  - Adding or removing a variable no longer prints a standalone boolean.
+
 ## [0.18.0] - 2026-12-14
 
 ### Changed

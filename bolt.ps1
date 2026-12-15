@@ -2472,7 +2472,10 @@ if ($PSCmdlet.ParameterSetName -eq 'AddVariable') {
     Write-Host "Adding variable: $Name = $Value" -ForegroundColor Cyan
 
     try {
-        Add-BoltVariable -Name $Name -Value $Value -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
+        $added = Add-BoltVariable -Name $Name -Value $Value -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
+        if (-not $added) {
+            exit 1
+        }
         Write-Host "✓ Variable '$Name' added successfully" -ForegroundColor Green
         Write-Host "  Run '.\bolt.ps1 -ListVariables' to see all variables" -ForegroundColor Gray
         exit 0
@@ -2488,7 +2491,10 @@ if ($PSCmdlet.ParameterSetName -eq 'RemoveVariable') {
     Write-Host "Removing variable: $VariableName" -ForegroundColor Cyan
 
     try {
-        Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
+        $removed = Remove-BoltVariable -Name $VariableName -ScriptRoot $EffectiveScriptRoot -TaskDirectory $TaskDirectory
+        if (-not $removed) {
+            exit 1
+        }
         Write-Host "✓ Variable '$VariableName' removed successfully" -ForegroundColor Green
         Write-Host "  Run '.\bolt.ps1 -ListVariables' to see remaining variables" -ForegroundColor Gray
         exit 0

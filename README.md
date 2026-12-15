@@ -79,6 +79,8 @@ irm https://bolt.motowilliams.com | iex
 .\bolt.ps1 -RemoveVariable -VariableName "OldSetting"
 ```
 
+Removing a variable that does not exist exits with code 1 and leaves settings unchanged.
+
 ### For Linux/Unix Users
 
 **Why PowerShell for builds?** The pain point isn't Bash - it's **cross-platform consistency**.
