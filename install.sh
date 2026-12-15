@@ -32,4 +32,9 @@ fi
 
 # The single quotes are deliberate: PowerShell expands $env:BOLT_INSTALL_URL, not sh.
 # shellcheck disable=SC2016
-exec pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex'
+set -- pwsh -NoProfile -Command 'irm $env:BOLT_INSTALL_URL | iex'
+# The pipe carries this script; the user's answers come from the terminal.
+if ( : </dev/tty ) 2>/dev/null; then
+    exec "$@" </dev/tty
+fi
+exec "$@"

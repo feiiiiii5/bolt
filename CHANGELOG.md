@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Let the curl and wget installer read terminal answers on Linux and macOS**
+  - Keep the settings-schema and sample-task defaults when no terminal is available
+
 ## [0.18.1] - 2026-12-14
 
 ### Fixed

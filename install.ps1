@@ -118,7 +118,7 @@ try {
     # bolt.ps1 checks bolt.settings.json against this schema only when the schema is next
     # to it, and editors use it for hints. Older releases do not ship one, and a file already
     # here is left alone. Only an answer of n or no skips it: an empty answer, or no terminal
-    # to ask on (CI, `curl ... | sh`), installs it.
+    # to ask on (for example in CI), installs it.
     $schemaPath = Join-Path -Path $PWD -ChildPath "bolt.settings.schema.json"
     $schemaSource = Get-ChildItem -Path $unpackPath -Filter "bolt.settings.schema.json" -Recurse -File | Select-Object -First 1
     if ($schemaSource -and -not (Test-Path -Path $schemaPath)) {

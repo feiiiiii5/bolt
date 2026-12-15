@@ -7,6 +7,7 @@
 
 BeforeDiscovery {
     $script:ShAvailable = $null -ne (Get-Command sh -ErrorAction SilentlyContinue)
+    $script:PtyAvailable = -not $IsWindows -and $null -ne (Get-Command python3 -ErrorAction SilentlyContinue)
 }
 
 BeforeAll {
@@ -51,7 +52,10 @@ BeforeAll {
 {
   for a in "$@"; do printf 'arg=%s\n' "$a"; done
   printf 'url=%s\n' "${BOLT_INSTALL_URL:-}"
-  IFS= read -r line || line=''
+  line=''
+  if [ "${FAKE_PWSH_READ_STDIN:-0}" = 1 ]; then
+    IFS= read -r line || line=''
+  fi
   printf 'stdin=%s\n' "$line"
 } > "$FAKE_PWSH_LOG"
 exit "${FAKE_PWSH_EXIT:-0}"
@@ -122,7 +126,26 @@ Describe "install.sh" -Tag "Core", "InstallScript" -Skip:(-not $script:ShAvailab
             $r.ExitCode | Should -Be 3
         }
 
-        # The installer treats having no one to ask as "no", so a pipe on stdin and no terminal (CI, containers) is fine
+        It "uses terminal input when the installer itself is piped in" -Skip:(-not $script:PtyAvailable) {
+            $python = (Get-Command python3).Source
+            $fixture = Join-Path $PSScriptRoot 'fixtures/InstallShellInput.py'
+            $env:PATH = $script:FakeDir + [System.IO.Path]::PathSeparator + $script:OriginalPath
+            $env:FAKE_PWSH_READ_STDIN = '1'
+            try {
+                & $python $fixture $script:ShPath $script:InstallScript terminal
+                $LASTEXITCODE | Should -Be 0
+                Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin=sample answer\r?\n'
+
+                & $python $fixture $script:ShPath $script:InstallScript headless
+                $LASTEXITCODE | Should -Be 0
+                Get-Content -Path $script:FakeLog -Raw | Should -Match 'stdin=\r?\n'
+            } finally {
+                Remove-Item Env:\FAKE_PWSH_READ_STDIN -ErrorAction SilentlyContinue
+                $env:PATH = $script:OriginalPath
+            }
+        }
+
+        # With no terminal the PowerShell installer takes its defaults.
         It "runs without a terminal" {
             $r = Invoke-InstallScript -PathDirs @($script:FakeDir)
             $r.ExitCode | Should -Be 0
