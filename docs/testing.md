@@ -67,6 +67,10 @@ The project includes comprehensive **Pester** tests to ensure correct behavior w
   - Basic operations, CLI commands, config injection into tasks, and cache invalidation
   - Tag: `Variables`
 
+- **`tests/VariableResult.Tests.ps1`** - `-AddVariable` and `-RemoveVariable` result handling
+  - Runs `bolt.ps1` in child `pwsh` processes: missing names (simple and dotted) exit 1 with no success text, failed saves exit 1 (also with `-ErrorAction Continue` and `-ErrorAction SilentlyContinue`), no bare `True` or `False` output leaks, `-RemoveVariable` names the failure reason, and `Test-BoltSucceeded` accepts only a single boolean `$true`
+  - Tag: `Core`, `Variables`
+
 - **`tests/ReleasePackages.Tests.ps1`** - release package script tests
   - `.scripts/release/Build-PackageArchives.ps1` and the Bicep starter's `Create-Release.ps1`: parameters, archive and checksum creation, the `bolt-starter-{name}-{version}.zip` naming convention, and a missing `packages` directory
   - Tag: `Release`, `Bicep-Tasks`

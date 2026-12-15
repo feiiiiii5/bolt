@@ -213,6 +213,7 @@ Tests use tags for targeted execution:
 | `tests/Namespaces.Tests.ps1` | Multi-namespace task discovery and shared module auto-import | None |
 | `tests/SettingsSchema.Tests.ps1` | `bolt.settings.json` checked against the schema | None |
 | `tests/Variables.Tests.ps1` | Variable system: CLI commands, config injection, cache invalidation | Some tests carry the `Bicep-Tasks` tag |
+| `tests/VariableResult.Tests.ps1` | `-AddVariable` and `-RemoveVariable` exit codes, failure reasons and clean output (child `pwsh`) | None |
 | `tests/ReleasePackages.Tests.ps1` | Release package scripts (`Build-PackageArchives.ps1`, `Create-Release.ps1`) | Some tests carry the `Bicep-Tasks` tag |
 | `tests/Performance.Tests.ps1` | Performance baselines (`Perf` tag); runs in the full suite | Bicep CLI for the build-pipeline test (skipped without it) |
 | `tests/Version.Tests.ps1` | `-ShowVersion` and the release version stamp | None |

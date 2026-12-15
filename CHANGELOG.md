@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`-RemoveVariable` and `-AddVariable` report failures**: removing a name that does not exist now exits 1, and no longer prints "removed successfully"
+  - The settings file stays unchanged, as before
+  - A save that fails without an exception (for example with `-ErrorAction Continue`) now exits 1 for both switches, with no success text
+  - A bare `True` or `False` line no longer appears after either switch
+  - The `-RemoveVariable` error names the reason: the name does not exist, or the settings file could not be saved
+
 ## [0.18.0] - 2026-12-14
 
 ### Changed

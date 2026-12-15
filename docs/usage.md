@@ -315,6 +315,8 @@ exit 0
 .\bolt.ps1 -RemoveVariable -VariableName "Nested.Value"  # Removes nested property
 ```
 
+`-RemoveVariable` exits with code 1 for a name that does not exist, and leaves the file unchanged. Both switches exit with code 1 when the settings file cannot be saved. They print the success line only after the file is saved.
+
 **Example `bolt.settings.json`**:
 
 ```json
